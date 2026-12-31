@@ -1,36 +1,80 @@
-# Openapi Sunset Lint
+# openapi-sunset-lint
 
-![Openapi Sunset Lint cover](assets/readme-cover.svg)
+Lint API deprecation notes for sunset, replacement, and migration gaps.
 
-## What it protects
+It is a small command-line checker with no dependencies. Give it a file of short, plain-language records and it reports the ones that match a known problem.
 
-Lint API deprecation notes for sunset, replacement, and migration gaps. It keeps the review small: one input file, a short list of findings, and enough context to fix the line that caused the warning.
+## Checks
 
-## Run the sample
+| Rule | Severity | Problem | Suggested fix |
+| --- | --- | --- | --- |
+| `missing-sunset` | high | Sunset date is missing | Add a clear removal date |
+| `missing-replacement` | medium | Replacement endpoint is missing | Document the supported migration target |
+| `no-migration-guide` | low | Migration guide is missing | Link a migration guide or compatibility notes |
+
+## Install
+
+Requires Python 3.11 or newer.
 
 ```bash
 git clone https://github.com/mertefekurt/openapi-sunset-lint.git
 cd openapi-sunset-lint
-python -m pip install -e ".[dev]"
+python -m pip install .
+```
+
+## Example
+
+`examples/sample.txt` contains:
+
+```text
+deprecated /v1/search sunset missing replacement none
+```
+
+```bash
 openapi-sunset-lint examples/sample.txt
 ```
 
-## Signal route
+```text
+# openapi-sunset-lint report
 
-![Workflow diagram](assets/readme-diagram.svg)
+- risk level: **high**
+- score: `8`
+- records scanned: `1`
 
-## Signals
+## Findings
 
-| Signal | Level | What it flags | Fix direction |
-| --- | --- | --- | --- |
-| `missing-sunset` | high | sunset date is missing | Add a clear removal date. |
-| `missing-replacement` | medium | replacement endpoint is missing | Document the supported migration target. |
-| `no-migration-guide` | low | migration guide is missing | Link a migration guide or compatibility notes. |
+- **high** `missing-sunset` in `line:1`: sunset date is missing
+  - next: Add a clear removal date.
+- **medium** `missing-replacement` in `line:1`: replacement endpoint is missing
+  - next: Document the supported migration target.
+```
 
-## Small safety pass
+A record that passes every check looks like this:
+
+```text
+deprecated /v1/search sunset 2026-12-31 replacement /v2/search migration guide linked
+```
+
+## Options
+
+- Input can be plain text (one record per line), CSV, JSON, or JSONL. The format is taken from the file extension; override it with `--format`.
+- `--json` prints JSON instead of Markdown, and `--out FILE` writes the report to a file.
+- `--fail-on low|medium|high` sets the lowest severity that fails the run (default: `high`).
+
+Exit codes: `0` nothing at or above the threshold, `1` unreadable input, `2` findings at or above the threshold.
+
+## Limitations
+
+The rules are regular expressions over text ([rules.py](src/openapi_sunset_lint/rules.py)). They recognise specific wording and do not parse real configuration or source files, so a clean report only means that none of these phrases appeared.
+
+## Development
 
 ```bash
-ruff check .
+python -m pip install -e ".[dev]"
 pytest
-python -m openapi_sunset_lint --help
+ruff check .
 ```
+
+## License
+
+[MIT](LICENSE)
